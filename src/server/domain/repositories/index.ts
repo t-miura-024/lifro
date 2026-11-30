@@ -106,18 +106,24 @@ export interface IExerciseRepository {
   searchByName(userId: number, query: string): Promise<Exercise[]>
 
   /**
-   * 種目を作成
+   * 種目を作成（部位紐付けも同一バッチで保存）
    */
-  create(userId: number, name: string, supportsAssist: boolean): Promise<Exercise>
+  create(
+    userId: number,
+    name: string,
+    supportsAssist: boolean,
+    bodyParts: ExerciseBodyPartInput[],
+  ): Promise<Exercise>
 
   /**
-   * 種目名とアシスト対応設定を更新
+   * 種目名・アシスト対応設定・部位紐付けを同一バッチで更新
    */
   update(
     userId: number,
     exerciseId: number,
     name: string,
     supportsAssist: boolean,
+    bodyParts: ExerciseBodyPartInput[],
   ): Promise<Exercise>
 
   /**
@@ -281,15 +287,6 @@ export interface IExerciseBodyPartRepository {
    * 種目の部位紐付けを取得
    */
   findByExerciseId(exerciseId: number): Promise<ExerciseBodyPart[]>
-
-  /**
-   * 種目の部位紐付けを一括更新（全置換）
-   */
-  saveAll(
-    userId: number,
-    exerciseId: number,
-    bodyParts: ExerciseBodyPartInput[],
-  ): Promise<ExerciseBodyPart[]>
 
   /**
    * ユーザーの全種目を部位情報付きで取得（主要カテゴリ・sortIndex順）

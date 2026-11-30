@@ -4,12 +4,8 @@ import type {
   ExerciseWithBodyParts,
 } from '@/server/domain/entities'
 import { BodyPartCategoryOrder } from '@/server/domain/entities'
-import type {
-  ExerciseBodyPartInput,
-  IExerciseBodyPartRepository,
-} from '@/server/domain/repositories'
-import { and, asc, desc, eq, inArray } from 'drizzle-orm'
-import type { BatchItem } from 'drizzle-orm/batch'
+import type { IExerciseBodyPartRepository } from '@/server/domain/repositories'
+import { asc, desc, eq } from 'drizzle-orm'
 import { db } from '../../database/drizzle/client'
 import { bodyParts, exerciseBodyParts, exercises } from '../../database/drizzle/schema'
 import { toISOString } from './helper'
@@ -52,63 +48,6 @@ export class DrizzleExerciseBodyPartRepository implements IExerciseBodyPartRepos
       .orderBy(desc(exerciseBodyParts.loadRatio))
 
     return rows.map((r) => toExerciseBodyPart({ ...r.exerciseBodyPart, bodyPart: r.bodyPart }))
-  }
-
-  async saveAll(
-    userId: number,
-    exerciseId: number,
-    bodyPartsInput: ExerciseBodyPartInput[],
-  ): Promise<ExerciseBodyPart[]> {
-    // 所有者チェック
-    const exerciseRows = await db
-      .select({ id: exercises.id })
-      .from(exercises)
-      .where(and(eq(exercises.id, exerciseId), eq(exercises.userId, userId)))
-      .limit(1)
-    if (exerciseRows.length === 0) {
-      throw new Error('Exercise not found or not owned by user')
-    }
-
-    // 負荷割合の合計が100%かチェック
-    const totalRatio = bodyPartsInput.reduce((sum, bp) => sum + bp.loadRatio, 0)
-    if (bodyPartsInput.length > 0 && totalRatio !== 100) {
-      throw new Error('Total load ratio must be 100%')
-    }
-
-    // D1 は SQL の BEGIN/SAVEPOINT 文を拒否する（Cloudflare error 7500）ため
-    // db.transaction は使えない。全置換の原子性は、D1 側で暗黙の
-    // トランザクションとして実行される db.batch で保つ。
-    const deleteExisting = db
-      .delete(exerciseBodyParts)
-      .where(eq(exerciseBodyParts.exerciseId, exerciseId))
-
-    if (bodyPartsInput.length === 0) {
-      // 既存の紐付けの削除のみ
-      await db.batch([deleteExisting])
-    } else {
-      const now = new Date()
-      // D1 の1文あたり bound parameter 上限は 100。1行あたり5カラムなので
-      // 20 行まで。それ以上は複数の INSERT 文に分割し、同じ batch で原子性を保つ。
-      const rowsPerStatement = 18
-      const statements: BatchItem<'sqlite'>[] = [deleteExisting]
-      for (let i = 0; i < bodyPartsInput.length; i += rowsPerStatement) {
-        const chunk = bodyPartsInput.slice(i, i + rowsPerStatement)
-        statements.push(
-          db.insert(exerciseBodyParts).values(
-            chunk.map((bp) => ({
-              exerciseId,
-              bodyPartId: bp.bodyPartId,
-              loadRatio: bp.loadRatio,
-              createdAt: now,
-              updatedAt: now,
-            })),
-          ),
-        )
-      }
-      await db.batch(statements as [BatchItem<'sqlite'>, ...BatchItem<'sqlite'>[]])
-    }
-
-    return this.findByExerciseId(exerciseId)
   }
 
   async findAllWithBodyParts(userId: number): Promise<ExerciseWithBodyParts[]> {

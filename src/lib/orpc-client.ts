@@ -131,32 +131,25 @@ export const orpc = {
     create(
       name: Inputs['exercises']['create']['name'],
       supportsAssist: Inputs['exercises']['create']['supportsAssist'],
+      bodyParts: Inputs['exercises']['create']['bodyParts'],
     ): Promise<Outputs['exercises']['create']> {
       return req<Outputs['exercises']['create']>(
         apiPath.exercises,
-        jsonInit('POST', { name, supportsAssist }),
+        jsonInit('POST', { name, supportsAssist, bodyParts }),
       )
     },
     canDelete(id: number): Promise<Outputs['exercises']['canDelete']> {
       return req<Outputs['exercises']['canDelete']>(apiPath.exercisesCanDelete(id))
     },
-    updateBodyParts(
-      exerciseId: number,
-      bodyParts: Inputs['exercises']['updateBodyParts']['bodyParts'],
-    ): Promise<Outputs['exercises']['updateBodyParts']> {
-      return req<Outputs['exercises']['updateBodyParts']>(
-        apiPath.exercisesBodyPartsById(exerciseId),
-        jsonInit('PUT', { bodyParts }),
-      )
-    },
     update(
       id: number,
       name: Inputs['exercises']['update']['name'],
       supportsAssist: Inputs['exercises']['update']['supportsAssist'],
+      bodyParts: Inputs['exercises']['update']['bodyParts'],
     ): Promise<Outputs['exercises']['update']> {
       return req<Outputs['exercises']['update']>(
         apiPath.exercisesById(id),
-        jsonInit('PUT', { name, supportsAssist }),
+        jsonInit('PUT', { name, supportsAssist, bodyParts }),
       )
     },
     remove(id: number): Promise<Outputs['exercises']['remove']> {

@@ -53,7 +53,6 @@ import { Route as ApiTimersIndexRouteImport } from './routes/api/timers/index'
 import { Route as ApiTimersIdRouteImport } from './routes/api/timers/$id'
 import { Route as ApiTimersSortOrderRouteImport } from './routes/api/timers/sort-order'
 import { Route as ApiTimersSoundsRouteImport } from './routes/api/timers/sounds'
-import { Route as ApiExercisesIdBodyPartsRouteImport } from './routes/api/exercises/$id/body-parts'
 import { Route as ApiExercisesIdCanDeleteRouteImport } from './routes/api/exercises/$id/can-delete'
 import { Route as ApiLogsDateExistsRouteImport } from './routes/api/logs/$date/exists'
 import { Route as ApiLogsDateMemosRouteImport } from './routes/api/logs/$date/memos'
@@ -292,11 +291,6 @@ const ApiTimersSoundsRoute = ApiTimersSoundsRouteImport.update({
   path: '/api/timers/sounds',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiExercisesIdBodyPartsRoute = ApiExercisesIdBodyPartsRouteImport.update({
-  id: '/body-parts',
-  path: '/body-parts',
-  getParentRoute: () => ApiExercisesIdRoute,
-} as any)
 const ApiExercisesIdCanDeleteRoute = ApiExercisesIdCanDeleteRouteImport.update({
   id: '/can-delete',
   path: '/can-delete',
@@ -375,7 +369,6 @@ export interface FileRoutesByFullPath {
   '/api/logs/': typeof ApiLogsIndexRoute
   '/api/routines/': typeof ApiRoutinesIndexRoute
   '/api/timers/': typeof ApiTimersIndexRoute
-  '/api/exercises/$id/body-parts': typeof ApiExercisesIdBodyPartsRoute
   '/api/exercises/$id/can-delete': typeof ApiExercisesIdCanDeleteRoute
   '/api/logs/$date/exists': typeof ApiLogsDateExistsRoute
   '/api/logs/$date/memos': typeof ApiLogsDateMemosRoute
@@ -427,7 +420,6 @@ export interface FileRoutesByTo {
   '/api/logs': typeof ApiLogsIndexRoute
   '/api/routines': typeof ApiRoutinesIndexRoute
   '/api/timers': typeof ApiTimersIndexRoute
-  '/api/exercises/$id/body-parts': typeof ApiExercisesIdBodyPartsRoute
   '/api/exercises/$id/can-delete': typeof ApiExercisesIdCanDeleteRoute
   '/api/logs/$date/exists': typeof ApiLogsDateExistsRoute
   '/api/logs/$date/memos': typeof ApiLogsDateMemosRoute
@@ -481,7 +473,6 @@ export interface FileRoutesById {
   '/api/logs/': typeof ApiLogsIndexRoute
   '/api/routines/': typeof ApiRoutinesIndexRoute
   '/api/timers/': typeof ApiTimersIndexRoute
-  '/api/exercises/$id/body-parts': typeof ApiExercisesIdBodyPartsRoute
   '/api/exercises/$id/can-delete': typeof ApiExercisesIdCanDeleteRoute
   '/api/logs/$date/exists': typeof ApiLogsDateExistsRoute
   '/api/logs/$date/memos': typeof ApiLogsDateMemosRoute
@@ -535,7 +526,6 @@ export interface FileRouteTypes {
     | '/api/logs/'
     | '/api/routines/'
     | '/api/timers/'
-    | '/api/exercises/$id/body-parts'
     | '/api/exercises/$id/can-delete'
     | '/api/logs/$date/exists'
     | '/api/logs/$date/memos'
@@ -587,7 +577,6 @@ export interface FileRouteTypes {
     | '/api/logs'
     | '/api/routines'
     | '/api/timers'
-    | '/api/exercises/$id/body-parts'
     | '/api/exercises/$id/can-delete'
     | '/api/logs/$date/exists'
     | '/api/logs/$date/memos'
@@ -640,7 +629,6 @@ export interface FileRouteTypes {
     | '/api/logs/'
     | '/api/routines/'
     | '/api/timers/'
-    | '/api/exercises/$id/body-parts'
     | '/api/exercises/$id/can-delete'
     | '/api/logs/$date/exists'
     | '/api/logs/$date/memos'
@@ -1002,13 +990,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiTimersSoundsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/exercises/$id/body-parts': {
-      id: '/api/exercises/$id/body-parts'
-      path: '/body-parts'
-      fullPath: '/api/exercises/$id/body-parts'
-      preLoaderRoute: typeof ApiExercisesIdBodyPartsRouteImport
-      parentRoute: typeof ApiExercisesIdRoute
-    }
     '/api/exercises/$id/can-delete': {
       id: '/api/exercises/$id/can-delete'
       path: '/can-delete'
@@ -1079,12 +1060,10 @@ const ProtectedRouteRouteWithChildren = ProtectedRouteRoute._addFileChildren(
 )
 
 interface ApiExercisesIdRouteChildren {
-  ApiExercisesIdBodyPartsRoute: typeof ApiExercisesIdBodyPartsRoute
   ApiExercisesIdCanDeleteRoute: typeof ApiExercisesIdCanDeleteRoute
 }
 
 const ApiExercisesIdRouteChildren: ApiExercisesIdRouteChildren = {
-  ApiExercisesIdBodyPartsRoute: ApiExercisesIdBodyPartsRoute,
   ApiExercisesIdCanDeleteRoute: ApiExercisesIdCanDeleteRoute,
 }
 
