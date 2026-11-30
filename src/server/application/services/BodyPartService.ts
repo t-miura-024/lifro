@@ -1,5 +1,4 @@
 import type { BodyPart, BodyPartCategory, ExerciseWithBodyParts } from '@/server/domain/entities'
-import type { ExerciseBodyPartInput } from '@/server/domain/repositories'
 import {
   bodyPartRepository,
   exerciseBodyPartRepository,
@@ -25,17 +24,6 @@ export class BodyPartService {
    */
   async getExercisesWithBodyParts(userId: number): Promise<ExerciseWithBodyParts[]> {
     return exerciseBodyPartRepository.findAllWithBodyParts(userId)
-  }
-
-  /**
-   * 種目の部位紐付けを更新
-   */
-  async updateExerciseBodyParts(
-    userId: number,
-    exerciseId: number,
-    bodyParts: ExerciseBodyPartInput[],
-  ): Promise<void> {
-    await exerciseBodyPartRepository.saveAll(userId, exerciseId, bodyParts)
   }
 }
 

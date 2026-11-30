@@ -1,3 +1,8 @@
+import {
+  EMPTY_EXERCISE_FORM_VALUES,
+  type ExerciseFormValues,
+  ExerciseFormDialog,
+} from '@/components/ui/exercise-form-dialog'
 import { orpc } from '@/lib/orpc-client'
 import { queryKeys, refreshExercisesCache } from '@/lib/query-keys'
 import {
@@ -21,7 +26,6 @@ import AddIcon from '@mui/icons-material/Add'
 import DeleteIcon from '@mui/icons-material/Delete'
 import DragIndicatorIcon from '@mui/icons-material/DragIndicator'
 import EditIcon from '@mui/icons-material/Edit'
-import FitnessCenterIcon from '@mui/icons-material/FitnessCenter'
 import {
   Alert,
   Backdrop,
@@ -33,53 +37,42 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  FormControl,
-  FormControlLabel,
   IconButton,
-  InputLabel,
-  MenuItem,
   Paper,
-  Select,
   Skeleton,
   Snackbar,
   Stack,
-  Switch,
   Table,
   TableBody,
   TableCell,
   TableContainer,
   TableHead,
   TableRow,
-  TextField,
-  Tooltip,
   Typography,
 } from '@mui/material'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
-import { memo, useCallback, useEffect, useMemo, useState, useTransition } from 'react'
-/** 部位情報 */
-type BodyPartInfo = {
-  bodyPartId: number
-  loadRatio: number
-  bodyPart?: {
-    category: string
-    name: string
-  }
-}
+import { memo, useCallback, useMemo, useState, useTransition } from 'react'
 
 /** コンポーネントで使用する種目の型 */
 type ExerciseItem = {
   id: number
   name: string
   supportsAssist: boolean
-  bodyParts?: BodyPartInfo[]
+  bodyParts?: Array<{
+    bodyPartId: number
+    loadRatio: number
+    bodyPart?: {
+      category: string
+      name: string
+    }
+  }>
 }
 
 type SortableExerciseItemProps<T extends ExerciseItem> = {
   exercise: T
   onEdit: (exercise: T) => void
   onDelete: (exercise: T) => void
-  onBodyPartEdit?: (exercise: T) => void
 }
 
 /** 部位カテゴリの表示名 */
@@ -106,7 +99,6 @@ function SortableExerciseItemInner<T extends ExerciseItem>({
   exercise,
   onEdit,
   onDelete,
-  onBodyPartEdit,
 }: SortableExerciseItemProps<T>) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: exercise.id,
@@ -185,22 +177,6 @@ function SortableExerciseItemInner<T extends ExerciseItem>({
           )}
         </Stack>
       </TableCell>
-      {onBodyPartEdit && (
-        <TableCell sx={{ width: 48, p: 1 }}>
-          <Tooltip title="部位を設定">
-            <IconButton
-              size="small"
-              onClick={() => onBodyPartEdit(exercise)}
-              aria-label="部位を設定"
-            >
-              <FitnessCenterIcon
-                fontSize="small"
-                color={exercise.bodyParts?.length ? 'primary' : 'disabled'}
-              />
-            </IconButton>
-          </Tooltip>
-        </TableCell>
-      )}
       <TableCell sx={{ width: 48, p: 1 }}>
         <IconButton size="small" onClick={() => onEdit(exercise)} aria-label="編集">
           <EditIcon fontSize="small" />
@@ -217,224 +193,6 @@ function SortableExerciseItemInner<T extends ExerciseItem>({
 
 // ジェネリックコンポーネントをmemoで包む
 const SortableExerciseItem = memo(SortableExerciseItemInner) as typeof SortableExerciseItemInner
-
-type BodyPart = Awaited<ReturnType<typeof orpc.exercises.listBodyParts>>[number]
-
-type ExerciseBodyPartInput = {
-  bodyPartId: number
-  loadRatio: number
-}
-
-type BodyPartEditDialogProps = {
-  open: boolean
-  onClose: () => void
-  exerciseId: number | null
-  exerciseName: string
-  initialBodyParts: ExerciseBodyPartInput[]
-  onSave: () => void
-}
-
-function BodyPartEditDialog({
-  open,
-  onClose,
-  exerciseId,
-  exerciseName,
-  initialBodyParts,
-  onSave,
-}: BodyPartEditDialogProps) {
-  const [isPending, startTransition] = useTransition()
-  const [selectedBodyParts, setSelectedBodyParts] = useState<ExerciseBodyPartInput[]>([])
-  const [error, setError] = useState<string | null>(null)
-
-  // 部位マスタを取得（モーダルを開いたときのみ。不変マスタのため再取得しない）
-  const { data: allBodyParts = [] } = useQuery({
-    queryKey: queryKeys.bodyParts.list,
-    queryFn: () => orpc.exercises.listBodyParts(),
-    enabled: open,
-  })
-
-  useEffect(() => {
-    if (open) {
-      setSelectedBodyParts(initialBodyParts)
-      setError(null)
-    }
-  }, [open, initialBodyParts])
-
-  // 負荷割合の合計を計算
-  const totalRatio = selectedBodyParts.reduce((sum, bp) => sum + bp.loadRatio, 0)
-  const isValid = selectedBodyParts.length === 0 || totalRatio === 100
-
-  // 部位を追加
-  const handleAddBodyPart = () => {
-    // まだ選択されていない部位を探す
-    const usedIds = new Set(selectedBodyParts.map((bp) => bp.bodyPartId))
-    const availableBodyPart = allBodyParts.find((bp) => !usedIds.has(bp.id))
-    if (availableBodyPart) {
-      setSelectedBodyParts([
-        ...selectedBodyParts,
-        { bodyPartId: availableBodyPart.id, loadRatio: 0 },
-      ])
-    }
-  }
-
-  // 部位を削除
-  const handleRemoveBodyPart = (index: number) => {
-    setSelectedBodyParts(selectedBodyParts.filter((_, i) => i !== index))
-  }
-
-  // 部位を変更
-  const handleBodyPartChange = (index: number, bodyPartId: number) => {
-    const newBodyParts = [...selectedBodyParts]
-    newBodyParts[index] = { ...newBodyParts[index], bodyPartId }
-    setSelectedBodyParts(newBodyParts)
-  }
-
-  // 負荷割合を変更
-  const handleRatioChange = (index: number, ratio: number) => {
-    const newBodyParts = [...selectedBodyParts]
-    newBodyParts[index] = { ...newBodyParts[index], loadRatio: ratio }
-    setSelectedBodyParts(newBodyParts)
-  }
-
-  // 保存
-  const handleSave = useCallback(() => {
-    if (!exerciseId) return
-    if (!isValid) {
-      setError('負荷割合の合計は100%にしてください')
-      return
-    }
-
-    startTransition(async () => {
-      await orpc.exercises.updateBodyParts(exerciseId, selectedBodyParts)
-      onSave()
-      onClose()
-    })
-  }, [exerciseId, isValid, selectedBodyParts, onSave, onClose])
-
-  // 部位をカテゴリでグループ化
-  const bodyPartsByCategory = allBodyParts.reduce(
-    (acc, bp) => {
-      if (!acc[bp.category]) {
-        acc[bp.category] = []
-      }
-      acc[bp.category].push(bp)
-      return acc
-    },
-    {} as Record<string, BodyPart[]>,
-  )
-
-  // 選択済みの部位IDを取得
-  const selectedIds = new Set(selectedBodyParts.map((bp) => bp.bodyPartId))
-
-  return (
-    <Dialog
-      open={open}
-      onClose={(_event, reason) => {
-        if (reason === 'backdropClick') return
-        onClose()
-      }}
-      fullWidth
-      maxWidth="sm"
-    >
-      <DialogTitle>部位を設定 - {exerciseName}</DialogTitle>
-      <DialogContent>
-        <Stack spacing={2} sx={{ mt: 1 }}>
-          {selectedBodyParts.length === 0 ? (
-            <Typography color="text.secondary" sx={{ textAlign: 'center', py: 2 }}>
-              部位が設定されていません
-            </Typography>
-          ) : (
-            selectedBodyParts.map((bp, index) => {
-              const bodyPart = allBodyParts.find((p) => p.id === bp.bodyPartId)
-              return (
-                <Stack key={bp.bodyPartId} direction="row" spacing={1} alignItems="center">
-                  <FormControl size="small" sx={{ flex: 1 }}>
-                    <InputLabel>部位</InputLabel>
-                    <Select
-                      value={bp.bodyPartId}
-                      label="部位"
-                      onChange={(e) => handleBodyPartChange(index, e.target.value as number)}
-                    >
-                      {Object.entries(bodyPartsByCategory).map(([category, parts]) => [
-                        <MenuItem key={`header-${category}`} disabled sx={{ fontWeight: 'bold' }}>
-                          {categoryLabels[category] || category}
-                        </MenuItem>,
-                        ...parts.map((part) => (
-                          <MenuItem
-                            key={part.id}
-                            value={part.id}
-                            disabled={selectedIds.has(part.id) && part.id !== bp.bodyPartId}
-                            sx={{ pl: 3 }}
-                          >
-                            {part.name}
-                          </MenuItem>
-                        )),
-                      ])}
-                    </Select>
-                  </FormControl>
-                  <TextField
-                    size="small"
-                    type="number"
-                    label="負荷%"
-                    value={bp.loadRatio}
-                    onChange={(e) => handleRatioChange(index, Number(e.target.value))}
-                    inputProps={{ min: 0, max: 100, step: 5 }}
-                    sx={{ width: 100 }}
-                  />
-                  <IconButton
-                    size="small"
-                    onClick={() => handleRemoveBodyPart(index)}
-                    aria-label="削除"
-                  >
-                    <DeleteIcon fontSize="small" />
-                  </IconButton>
-                </Stack>
-              )
-            })
-          )}
-
-          <Box sx={{ display: 'flex', justifyContent: 'center' }}>
-            <Button
-              startIcon={<AddIcon />}
-              onClick={handleAddBodyPart}
-              disabled={selectedBodyParts.length >= allBodyParts.length}
-            >
-              部位を追加
-            </Button>
-          </Box>
-
-          {selectedBodyParts.length > 0 && (
-            <Box
-              sx={{
-                display: 'flex',
-                justifyContent: 'flex-end',
-                alignItems: 'center',
-                gap: 1,
-              }}
-            >
-              <Typography variant="body2">合計:</Typography>
-              <Chip label={`${totalRatio}%`} color={isValid ? 'success' : 'error'} size="small" />
-            </Box>
-          )}
-
-          {error && (
-            <Typography color="error" variant="body2">
-              {error}
-            </Typography>
-          )}
-        </Stack>
-      </DialogContent>
-      <DialogActions sx={{ px: 3, py: 2 }}>
-        <Button onClick={onClose} disabled={isPending}>
-          キャンセル
-        </Button>
-        <Button variant="contained" onClick={handleSave} disabled={isPending || !isValid}>
-          保存
-        </Button>
-      </DialogActions>
-    </Dialog>
-  )
-}
 
 /** APIレスポンスから推論された種目型 */
 type ExerciseWithBodyParts = Awaited<ReturnType<typeof orpc.exercises.listWithBodyParts>>[number]
@@ -455,13 +213,10 @@ function ExerciseList() {
   const [isSorting, setIsSorting] = useState(false)
 
   // ダイアログ状態
-  const [createDialogOpen, setCreateDialogOpen] = useState(false)
-  const [editDialogOpen, setEditDialogOpen] = useState(false)
+  const [formDialogOpen, setFormDialogOpen] = useState(false)
+  const [formMode, setFormMode] = useState<'create' | 'edit'>('create')
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
-  const [bodyPartDialogOpen, setBodyPartDialogOpen] = useState(false)
   const [selectedExercise, setSelectedExercise] = useState<ExerciseWithBodyParts | null>(null)
-  const [exerciseName, setExerciseName] = useState('')
-  const [supportsAssist, setSupportsAssist] = useState(false)
 
   // エラー表示
   const [errorSnackbar, setErrorSnackbar] = useState<string | null>(null)
@@ -548,44 +303,50 @@ function ExerciseList() {
 
   // 新規作成
   const handleCreate = () => {
-    setExerciseName('')
-    setSupportsAssist(false)
-    setCreateDialogOpen(true)
-  }
-
-  const handleCreateConfirm = () => {
-    if (!exerciseName.trim()) return
-
-    startTransition(async () => {
-      await orpc.exercises.create(exerciseName.trim(), supportsAssist)
-      // 種目系（＋記録・統計系）のキャッシュを更新する（再取得の完了は待たない）
-      void refreshExercisesCache(queryClient)
-      setCreateDialogOpen(false)
-      setExerciseName('')
-      setSupportsAssist(false)
-    })
+    setFormMode('create')
+    setSelectedExercise(null)
+    setFormDialogOpen(true)
   }
 
   // 編集
   const handleEdit = useCallback((exercise: ExerciseWithBodyParts) => {
+    setFormMode('edit')
     setSelectedExercise(exercise)
-    setExerciseName(exercise.name)
-    setSupportsAssist(exercise.supportsAssist)
-    setEditDialogOpen(true)
+    setFormDialogOpen(true)
   }, [])
 
-  const handleEditConfirm = () => {
-    if (!selectedExercise || !exerciseName.trim()) return
+  const formInitialValues = useMemo<ExerciseFormValues>(() => {
+    if (formMode === 'edit' && selectedExercise) {
+      return {
+        name: selectedExercise.name,
+        supportsAssist: selectedExercise.supportsAssist,
+        bodyParts: selectedExercise.bodyParts.map((bodyPart) => ({
+          bodyPartId: bodyPart.bodyPartId,
+          loadRatio: bodyPart.loadRatio,
+        })),
+      }
+    }
+    return EMPTY_EXERCISE_FORM_VALUES
+  }, [formMode, selectedExercise])
 
-    startTransition(async () => {
-      await orpc.exercises.update(selectedExercise.id, exerciseName.trim(), supportsAssist)
-      // 種目系（＋記録・統計系）のキャッシュを更新する（再取得の完了は待たない）
-      void refreshExercisesCache(queryClient)
-      setEditDialogOpen(false)
-      setSelectedExercise(null)
-      setExerciseName('')
-      setSupportsAssist(false)
-    })
+  // 作成・編集の保存（名前・アシスト・部位を1リクエストで保存）
+  const handleFormSubmit = async (values: ExerciseFormValues) => {
+    if (formMode === 'create') {
+      await orpc.exercises.create(values.name, values.supportsAssist, values.bodyParts)
+    } else {
+      if (!selectedExercise) throw new Error('編集対象の種目がありません')
+      await orpc.exercises.update(
+        selectedExercise.id,
+        values.name,
+        values.supportsAssist,
+        values.bodyParts,
+      )
+    }
+
+    // 種目系（＋記録・統計系）のキャッシュを更新する（再取得の完了は待たない）
+    void refreshExercisesCache(queryClient)
+    setFormDialogOpen(false)
+    setSelectedExercise(null)
   }
 
   // 削除
@@ -614,12 +375,6 @@ function ExerciseList() {
     })
   }
 
-  // 部位編集
-  const handleBodyPartEdit = useCallback((exercise: ExerciseWithBodyParts) => {
-    setSelectedExercise(exercise)
-    setBodyPartDialogOpen(true)
-  }, [])
-
   // スケルトンローディング表示
   const renderSkeleton = () => (
     <TableContainer component={Paper} variant="outlined">
@@ -628,7 +383,6 @@ function ExerciseList() {
           <TableRow>
             <TableCell sx={{ width: 48 }} />
             <TableCell>種目名</TableCell>
-            <TableCell>部位</TableCell>
             <TableCell sx={{ width: 48 }} />
             <TableCell sx={{ width: 48 }} />
           </TableRow>
@@ -641,9 +395,6 @@ function ExerciseList() {
               </TableCell>
               <TableCell>
                 <Skeleton variant="text" width="60%" />
-              </TableCell>
-              <TableCell>
-                <Skeleton variant="text" width="40%" />
               </TableCell>
               <TableCell sx={{ width: 48, p: 1 }}>
                 <Skeleton variant="circular" width={28} height={28} />
@@ -699,7 +450,6 @@ function ExerciseList() {
                       exercise={exercise}
                       onEdit={handleEdit}
                       onDelete={handleDelete}
-                      onBodyPartEdit={handleBodyPartEdit}
                     />
                   ))}
                 </TableBody>
@@ -765,105 +515,17 @@ function ExerciseList() {
         </Box>
       )}
 
-      {/* 新規作成ダイアログ */}
-      <Dialog
-        open={createDialogOpen}
-        onClose={(_event, reason) => {
-          if (reason === 'backdropClick') return
-          setCreateDialogOpen(false)
+      {/* 作成・編集 統合フォーム */}
+      <ExerciseFormDialog
+        open={formDialogOpen}
+        mode={formMode}
+        initialValues={formInitialValues}
+        onClose={() => {
+          setFormDialogOpen(false)
+          setSelectedExercise(null)
         }}
-        fullWidth
-        maxWidth="xs"
-      >
-        <DialogTitle>種目を追加</DialogTitle>
-        <DialogContent>
-          <TextField
-            autoFocus
-            margin="dense"
-            label="種目名"
-            fullWidth
-            value={exerciseName}
-            onChange={(e) => setExerciseName(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
-                handleCreateConfirm()
-              }
-            }}
-          />
-          <FormControlLabel
-            control={
-              <Switch
-                checked={supportsAssist}
-                onChange={(e) => setSupportsAssist(e.target.checked)}
-              />
-            }
-            label="アシスト種目（体重から負荷を計算）"
-            sx={{ mt: 1 }}
-          />
-        </DialogContent>
-        <DialogActions sx={{ px: 3, py: 2 }}>
-          <Button onClick={() => setCreateDialogOpen(false)} disabled={isPending}>
-            キャンセル
-          </Button>
-          <Button
-            variant="contained"
-            onClick={handleCreateConfirm}
-            disabled={isPending || !exerciseName.trim()}
-          >
-            追加
-          </Button>
-        </DialogActions>
-      </Dialog>
-
-      {/* 編集ダイアログ */}
-      <Dialog
-        open={editDialogOpen}
-        onClose={(_event, reason) => {
-          if (reason === 'backdropClick') return
-          setEditDialogOpen(false)
-        }}
-        fullWidth
-        maxWidth="xs"
-      >
-        <DialogTitle>種目を編集</DialogTitle>
-        <DialogContent>
-          <TextField
-            autoFocus
-            margin="dense"
-            label="種目名"
-            fullWidth
-            value={exerciseName}
-            onChange={(e) => setExerciseName(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
-                handleEditConfirm()
-              }
-            }}
-          />
-          <FormControlLabel
-            control={
-              <Switch
-                checked={supportsAssist}
-                onChange={(e) => setSupportsAssist(e.target.checked)}
-              />
-            }
-            label="アシスト種目（体重から負荷を計算）"
-            sx={{ mt: 1 }}
-          />
-        </DialogContent>
-        <DialogActions sx={{ px: 3, py: 2 }}>
-          <Button onClick={() => setEditDialogOpen(false)} disabled={isPending}>
-            キャンセル
-          </Button>
-          <Button
-            variant="contained"
-            onClick={handleEditConfirm}
-            disabled={isPending || !exerciseName.trim()}
-          >
-            保存
-          </Button>
-        </DialogActions>
-      </Dialog>
+        onSubmit={handleFormSubmit}
+      />
 
       {/* 削除確認ダイアログ */}
       <Dialog
@@ -897,24 +559,6 @@ function ExerciseList() {
           </Button>
         </DialogActions>
       </Dialog>
-
-      {/* 部位編集ダイアログ */}
-      <BodyPartEditDialog
-        open={bodyPartDialogOpen}
-        onClose={() => {
-          setBodyPartDialogOpen(false)
-          setSelectedExercise(null)
-        }}
-        exerciseId={selectedExercise?.id ?? null}
-        exerciseName={selectedExercise?.name ?? ''}
-        initialBodyParts={
-          selectedExercise?.bodyParts?.map((bp) => ({
-            bodyPartId: bp.bodyPartId,
-            loadRatio: bp.loadRatio,
-          })) ?? []
-        }
-        onSave={() => refreshExercisesCache(queryClient)}
-      />
 
       {/* エラースナックバー */}
       <Snackbar

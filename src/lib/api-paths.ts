@@ -12,7 +12,6 @@ export const apiPath = {
   exercises: '/api/exercises',
   exercisesById: (id: string | number) => `/api/exercises/${id}`,
   exercisesCanDelete: (id: string | number) => `/api/exercises/${id}/can-delete`,
-  exercisesBodyPartsById: (id: string | number) => `/api/exercises/${id}/body-parts`,
   logsYearMonths: '/api/logs/year-months',
   logsLatestSetsMultiple: '/api/logs/exercises/latest-sets-multiple',
   logsExerciseHistory: (exerciseId: string | number) => `/api/logs/exercises/${exerciseId}/history`,
