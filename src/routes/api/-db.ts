@@ -76,7 +76,7 @@ export async function ensureDatabase(): Promise<void> {
   if (!binding || typeof binding.prepare !== 'function' || typeof binding.batch !== 'function') {
     throw new Error(
       '[database] D1 binding (DB) is missing. ' +
-        'wrangler.toml の [[d1_databases]] と tmp/cloudflare-manual-deploy-guide.md 手順2-1・手順3 を確認すること。' +
+        'wrangler.toml の [[d1_databases]] と `docs/deployment.md` を確認すること。' +
         "新規 API ルートでは `import { ensureDatabase } from '@/routes/api/-db'` を追加し、" +
         '各 server handler の先頭で `await ensureDatabase()` を呼ぶこと' +
         '(例外: DB 不使用の `/api/health` は呼ばない)。',
