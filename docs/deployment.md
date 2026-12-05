@@ -3,19 +3,6 @@
 `main` ブランチへの push を契機に、GitHub Actions が本番（Cloudflare Workers）へ自動デプロイする。
 ワークフローは `.github/workflows/deploy.yml`。
 
-## 流れ
-
-1. `main` への push（または GitHub Actions の手動実行）
-2. 依存関係のインストール（`bun install --frozen-lockfile`）
-3. `bun run lint`
-4. `bun run typecheck`
-5. `bun run build`
-6. D1 マイグレーションの適用（`wrangler d1 migrations apply lifro --remote`）
-7. `wrangler deploy`
-
-lint / typecheck / build のいずれかが失敗した場合、マイグレーションとデプロイは実行されない。
-マイグレーションが失敗した場合、デプロイは実行されない。
-
 ## 初回セットアップ
 
 ### 1. Cloudflare API トークン
