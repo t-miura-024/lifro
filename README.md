@@ -1,121 +1,33 @@
 # Lifro
 
-「ライフ」と「フロー（流れ）」を組み合わせた造語で、生活リズムが自然に流れるように整えるイメージです。
+筋トレの記録と成果の可視化を行う個人用 PWA。種目・記録・ルーティン・タイマー・統計を扱う。
 
-筋トレの記録を簡単に管理し、成果を可視化するアプリケーションです。
+## 開発
 
-## 機能
-
-- **ログ記録**: 種目・重量・レップ数を記録。前回の記録を参照しながら入力可能
-- **統計ダッシュボード**: ボリューム推移、最大重量推移、継続日数などを可視化
-- **Google認証**: Googleアカウントでログイン（招待制）
-
-## ドキュメント
-
-`docs/` 配下に集約しています。
-
-- `docs/requirements/`: 要求定義・要件定義
-- `docs/design/`: 設計ドキュメント
-- `docs/deployment.md`: 本番デプロイ（GitHub Actions）
-
-## セットアップ
-
-### 1. 依存パッケージのインストール
+前提: Bun。デプロイには Cloudflare アカウントを使う。
 
 ```bash
 bun install
-```
-
-### 2. 環境変数の設定
-
-```bash
-cp .env.example .env
-```
-
-`.env` ファイルを編集し、以下の環境変数を設定してください：
-
-```env
-# Database (Neon PostgreSQL)
-DATABASE_URL="postgres://...?sslmode=require"
-DIRECT_URL="postgres://...?sslmode=require"
-
-# NextAuth.js (Next温存期間のみ。M5一括切替で削除。Start正本には使わない)
-NEXTAUTH_SECRET="your-secret-key"
-NEXTAUTH_URL="http://localhost:3000"
-
-# Better Auth (M4〜の正本。BETTER_AUTH_SECRET 必須。NEXTAUTH_SECRETへのフォールバックなし)
-BETTER_AUTH_SECRET="your-secret-key"
-BETTER_AUTH_URL="http://localhost:3000"
-
-# Google OAuth (必須。未設定時は起動時にthrowする。空文字フォールバックなし)
-GOOGLE_CLIENT_ID="your-google-client-id"
-GOOGLE_CLIENT_SECRET="your-google-client-secret"
-
-# Development (optional)
-DEV_USER_EMAIL="your-email@example.com"
-```
-
-### 3. データベースのセットアップ
-
-```bash
-# Prisma クライアントの生成
-bun run db:generate
-
-# マイグレーションの適用
-bun run db:migrate
-
-# (オプション) 初期データの投入
-bun run db:seed
-```
-
-### 4. 開発サーバーの起動
-
-```bash
+bunx wrangler d1 migrations apply lifro --local
 bun dev
 ```
 
-ブラウザで [http://localhost:3000](http://localhost:3000) を開くとアプリケーションが表示されます。
+`bunx wrangler d1 migrations apply ... --local` はローカル D1 の初回セットアップ時だけ必要。`bun dev` は `@cloudflare/vite-plugin` 経由で `wrangler.toml` の D1 バインディングを使う。認証には次の環境変数が必須で、未設定時は起動時に throw する。
 
-## コマンド一覧
+- `BETTER_AUTH_SECRET`
+- `GOOGLE_CLIENT_ID`
+- `GOOGLE_CLIENT_SECRET`
+- `BETTER_AUTH_URL`（本番のみ必須。例: `https://<worker>.workers.dev`）
 
-| コマンド | 説明 |
-|---------|------|
-| `bun dev` | 開発サーバーを起動 |
-| `bun build` | プロダクションビルド |
-| `bun start` | プロダクションサーバーを起動 |
-| `bun run lint` | Biome でリント |
-| `bun run format` | Biome でフォーマット |
-| `bun run check` | リント＆フォーマットを一括実行 |
-| `bun run db:generate` | Prisma クライアントを生成 |
-| `bun run db:migrate` | マイグレーションを作成・適用 |
-| `bun run db:seed` | 初期データを投入 |
-| `bun run db:studio` | Prisma Studio を起動 |
-| `bun run db:status` | マイグレーション状態を確認 |
+コマンドと依存関係の正本は `package.json`。DB スキーマは `src/server/infrastructure/database/drizzle/schema.ts`、マイグレーションは `drizzle/`。
 
-## 技術スタック
+## ドキュメント
 
-- **フロントエンド**: Next.js 15 (App Router), React 19, MUI 7
-- **バックエンド**: Next.js Server Actions
-- **データベース**: PostgreSQL (Neon), Prisma ORM
-- **認証**: NextAuth.js v4 (Google OAuth)
-- **グラフ**: Recharts
+- `docs/requirements/`: 要求定義・要件定義
+- `docs/design/画面遷移図.md`: 画面導線
+- `docs/adr/`: 設計判断の履歴
+- `docs/deployment.md`: デプロイと運用
 
-## ユーザー追加（招待制）
+## デプロイ
 
-本アプリケーションは招待制のため、新規ユーザーは手動で追加する必要があります。
-
-```bash
-# Prisma Studio を起動
-bun run db:studio
-
-# users テーブルに新規レコードを追加
-# email: ユーザーのGoogleアカウントのメールアドレス
-```
-
-または、`DEV_USER_EMAIL` 環境変数を設定して `bun run db:seed` を実行してください。
-
-## Neon 利用時のポイント
-
-- Prisma の `datasource` に `directUrl` を設定済み。マイグレーション等は `DIRECT_URL` でダイレクト接続されます
-- ランタイムは `DATABASE_URL`（プーラー経由）を使用します
-- どちらも `sslmode=require` を付与してください
+`main` への push で GitHub Actions が Cloudflare Workers へデプロイする。手順とロールバックは `docs/deployment.md`。
