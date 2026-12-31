@@ -1,17 +1,11 @@
 import type { LogVolumeTotals } from '@/lib/log-volume'
+import { formatVolume } from '@/lib/number-format'
 import { BodyPartCategoryLabels, BodyPartCategoryOrder } from '@/server/domain/entities'
 import { Box, Skeleton, Stack, Typography } from '@mui/material'
 
 type LogVolumeSummaryProps = {
   totals: LogVolumeTotals
   isLoading: boolean
-}
-
-const formatVolume = (volume: number) => {
-  if (volume >= 1000) {
-    return `${(volume / 1000).toFixed(1)}t`
-  }
-  return `${volume.toLocaleString()}kg`
 }
 
 export function LogVolumeSummary({ totals, isLoading }: LogVolumeSummaryProps) {
@@ -50,7 +44,7 @@ export function LogVolumeSummary({ totals, isLoading }: LogVolumeSummaryProps) {
           総ボリューム
         </Typography>
         <Typography variant="subtitle1" fontWeight={700} sx={{ lineHeight: 1.2 }}>
-          {formatVolume(totals.totalVolume)}
+          {formatVolume(totals.totalVolume)}kg
         </Typography>
       </Box>
       <Box
@@ -71,7 +65,7 @@ export function LogVolumeSummary({ totals, isLoading }: LogVolumeSummaryProps) {
               {BodyPartCategoryLabels[category]}
             </Typography>
             <Typography variant="body2" fontWeight={600} noWrap sx={{ ml: 0.5 }}>
-              {formatVolume(totals.categoryVolumes[category])}
+              {formatVolume(totals.categoryVolumes[category])}kg
             </Typography>
           </Box>
         ))}
@@ -82,7 +76,7 @@ export function LogVolumeSummary({ totals, isLoading }: LogVolumeSummaryProps) {
             未分類
           </Typography>
           <Typography variant="body2" fontWeight={600}>
-            {formatVolume(totals.uncategorizedVolume)}
+            {formatVolume(totals.uncategorizedVolume)}kg
           </Typography>
         </Box>
       )}

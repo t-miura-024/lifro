@@ -20,6 +20,7 @@ import {
   validateAssistedLoad,
 } from '@/lib/assisted-load'
 import type { FillField } from '@/lib/fill-from-previous'
+import { formatNumber, formatVolume } from '@/lib/number-format'
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import DeleteIcon from '@mui/icons-material/Delete'
@@ -36,11 +37,15 @@ import {
 } from '@mui/material'
 
 // 差分をフォーマットする関数
-const formatDelta = (current: number, previous: number | null) => {
+const formatDelta = (
+  current: number,
+  previous: number | null,
+  format: (value: number) => string = formatNumber,
+) => {
   if (previous === null) return { text: 'NEW', color: 'text.secondary' }
   const delta = current - previous
-  if (delta > 0) return { text: `+${delta.toLocaleString()}`, color: 'success.main' }
-  if (delta < 0) return { text: delta.toLocaleString(), color: 'error.main' }
+  if (delta > 0) return { text: `+${format(delta)}`, color: 'success.main' }
+  if (delta < 0) return { text: format(delta), color: 'error.main' }
   return { text: '±0', color: 'text.disabled' }
 }
 
@@ -111,7 +116,7 @@ export function SortableLogExerciseGroup({
   const previousTotalVolume = group.latestSets
     ? group.latestSets.sets.reduce((sum, set) => sum + set.weight * set.reps, 0)
     : null
-  const totalVolumeDelta = formatDelta(totalVolume, previousTotalVolume)
+  const totalVolumeDelta = formatDelta(totalVolume, previousTotalVolume, formatVolume)
   const loadModeLabel = group.loadMode === 'assist' ? 'アシスト' : '加重'
   const assistValidation = group.supportsAssist
     ? validateAssistedLoad([group], bodyWeight)
@@ -270,7 +275,7 @@ export function SortableLogExerciseGroup({
               const previousVolume = previousSet ? previousSet.weight * previousSet.reps : null
               const weightDelta = formatDelta(weight, previousWeight)
               const repsDelta = formatDelta(reps, previousReps)
-              const volumeDelta = formatDelta(volume, previousVolume)
+              const volumeDelta = formatDelta(volume, previousVolume, formatVolume)
               // アシスト対応カードでは負荷が計算できていない行に前回差分を出さない
               const showRowDelta =
                 Boolean(group.latestSets) && (!group.supportsAssist || weight > 0)
@@ -286,9 +291,7 @@ export function SortableLogExerciseGroup({
                         step={0.5}
                       />
                       <SetValueCell
-                        value={
-                          parseNumericInput(set.weight) === null ? '-' : weight.toLocaleString()
-                        }
+                        value={parseNumericInput(set.weight) === null ? '-' : formatNumber(weight)}
                         note={
                           showRowDelta ? (
                             <SetCellNote color={weightDelta.color}>{weightDelta.text}</SetCellNote>
@@ -323,7 +326,7 @@ export function SortableLogExerciseGroup({
                     }
                   />
                   <SetValueCell
-                    value={volume > 0 ? volume.toLocaleString() : '-'}
+                    value={volume > 0 ? formatVolume(volume) : '-'}
                     note={
                       showRowDelta ? (
                         <SetCellNote color={volumeDelta.color}>{volumeDelta.text}</SetCellNote>
@@ -338,7 +341,7 @@ export function SortableLogExerciseGroup({
               )
             })}
             <SetTotalRow
-              value={totalVolume > 0 ? totalVolume.toLocaleString() : '-'}
+              value={totalVolume > 0 ? formatVolume(totalVolume) : '-'}
               labelColSpan={group.supportsAssist ? 3 : 2}
               note={
                 group.latestSets && (!group.supportsAssist || totalVolume > 0) ? (
