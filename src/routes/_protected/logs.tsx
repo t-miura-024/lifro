@@ -16,6 +16,7 @@ import {
 } from '@/lib/assisted-load'
 import { type FillField, fillFromPrevious } from '@/lib/fill-from-previous'
 import { calculateLogVolumes } from '@/lib/log-volume'
+import { formatVolume } from '@/lib/number-format'
 import { orpc } from '@/lib/orpc-client'
 import { queryKeys, refreshLogsCache } from '@/lib/query-keys'
 import type { ExerciseVolume, TrainingMemo, YearMonth } from '@/server/domain/entities'
@@ -112,7 +113,7 @@ function LogList({ rows, onRowClick }: LogListProps) {
                 {row.date}
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                {row.volume.toLocaleString()}kg
+                {formatVolume(row.volume)}kg
               </Typography>
             </Box>
 
@@ -129,7 +130,7 @@ function LogList({ rows, onRowClick }: LogListProps) {
                     {exercise.exerciseName}
                   </Typography>
                   <Typography variant="body2" color="text.secondary">
-                    {exercise.volume.toLocaleString()}kg
+                    {formatVolume(exercise.volume)}kg
                   </Typography>
                 </Box>
               ))}

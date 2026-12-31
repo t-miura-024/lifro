@@ -10,6 +10,7 @@ import {
   SetTotalRow,
   SetValueCell,
 } from '@/components/ui/set-table'
+import { formatNumber, formatVolume } from '@/lib/number-format'
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import DeleteIcon from '@mui/icons-material/Delete'
@@ -120,7 +121,7 @@ export function SortableRoutineGroup({
               return (
                 <TableRow key={set.key}>
                   <SetValueCell
-                    value={previousWeight !== null ? previousWeight.toLocaleString() : '-'}
+                    value={previousWeight !== null ? formatNumber(previousWeight) : '-'}
                   />
                   <SetNumberInputCell
                     value={set.targetReps}
@@ -129,7 +130,7 @@ export function SortableRoutineGroup({
                     step={1}
                     placeholder="任意"
                   />
-                  <SetValueCell value={volume !== null ? volume.toLocaleString() : ''} />
+                  <SetValueCell value={volume !== null ? formatVolume(volume) : ''} />
                   <SetRemoveCell
                     canRemove={group.sets.length > 1}
                     onRemove={() => onRemoveSet(index, setIndex)}
@@ -137,7 +138,7 @@ export function SortableRoutineGroup({
                 </TableRow>
               )
             })}
-            <SetTotalRow value={groupVolume > 0 ? groupVolume.toLocaleString() : '-'} />
+            <SetTotalRow value={groupVolume > 0 ? formatVolume(groupVolume) : '-'} />
           </TableBody>
         </SetTable>
 

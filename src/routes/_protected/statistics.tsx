@@ -1,3 +1,4 @@
+import { formatNumber, formatVolume } from '@/lib/number-format'
 import { orpc } from '@/lib/orpc-client'
 import { queryKeys } from '@/lib/query-keys'
 import type {
@@ -273,7 +274,7 @@ function StatsCard({ title, value, icon, color = 'primary.main' }: StatsCardProp
           {title}
         </Typography>
         <Typography variant="h5" fontWeight={700}>
-          {typeof value === 'number' ? value.toLocaleString() : value}
+          {typeof value === 'number' ? formatNumber(value) : value}
         </Typography>
       </Box>
     </Paper>
@@ -488,9 +489,7 @@ function BodyPartVolumeList({ data, granularity, onGranularityChange }: BodyPart
                     {index + 1}. {displayName}
                   </Typography>
                   <Typography variant="body2" color="text.secondary">
-                    {item.volume >= 1000
-                      ? `${(item.volume / 1000).toFixed(1)}t`
-                      : `${item.volume.toLocaleString()}kg`}
+                    {formatVolume(item.volume)}kg
                   </Typography>
                 </Box>
                 <Box
@@ -684,9 +683,7 @@ function ExerciseVolumeList({ data }: ExerciseVolumeListProps) {
                     {index + 1}. {item.exerciseName}
                   </Typography>
                   <Typography variant="body2" color="text.secondary">
-                    {item.volume >= 1000
-                      ? `${(item.volume / 1000).toFixed(1)}t`
-                      : `${item.volume.toLocaleString()}kg`}
+                    {formatVolume(item.volume)}kg
                   </Typography>
                 </Box>
                 <Box
@@ -815,7 +812,7 @@ function StackedVolumeChart({ data }: StackedVolumeChartProps) {
                   }}
                 />
                 <Typography variant="caption">
-                  {entry.name}: {entry.value.toLocaleString()}kg ({setCount}セット)
+                  {entry.name}: {formatVolume(entry.value)}kg ({setCount}セット)
                 </Typography>
               </Box>
             )
@@ -839,7 +836,7 @@ function StackedVolumeChart({ data }: StackedVolumeChartProps) {
             tick={{ fontSize: 11 }}
             tickLine={false}
             axisLine={false}
-            tickFormatter={(v) => (v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v)}
+            tickFormatter={(v) => formatVolume(v)}
           />
           <Tooltip content={<CustomTooltip />} />
           <Legend
@@ -978,7 +975,7 @@ function StackedBodyPartVolumeChart({
                 }}
               />
               <Typography variant="caption">
-                {entry.name}: {Math.round(entry.value).toLocaleString()}kg
+                {entry.name}: {formatVolume(entry.value)}kg
               </Typography>
             </Box>
           ))}
@@ -1010,7 +1007,7 @@ function StackedBodyPartVolumeChart({
             tick={{ fontSize: 11 }}
             tickLine={false}
             axisLine={false}
-            tickFormatter={(v) => (v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v)}
+            tickFormatter={(v) => formatVolume(v)}
           />
           <Tooltip content={<CustomTooltip />} />
           <Legend
@@ -1600,13 +1597,7 @@ function StatisticsPage() {
                 <Grid size={{ xs: 12 }}>
                   <StatsCard
                     title="合計ボリューム"
-                    value={
-                      totalVolume >= 1000000
-                        ? `${(totalVolume / 1000000).toFixed(2)}t`
-                        : totalVolume >= 1000
-                          ? `${(totalVolume / 1000).toFixed(1)}t`
-                          : `${totalVolume.toLocaleString()}kg`
-                    }
+                    value={`${formatVolume(totalVolume)}kg`}
                     icon={<ScaleIcon />}
                     color="#1976d2"
                   />
